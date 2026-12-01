@@ -182,6 +182,13 @@ jobs:
             }
           }
 
+      - name: Validate FXAP Grants file selection
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Test-FxapGrantsPage.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'FXAP Grants page regression tests failed' }
+
       - name: Validate model repair page and callbacks
         shell: powershell
         run: |

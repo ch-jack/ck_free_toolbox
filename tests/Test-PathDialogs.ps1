@@ -53,11 +53,11 @@ function Invoke-CkPagePickerTest {
         [string]$Selection,
         [string]$ExpectedDirectory,
         [bool]$Accepted,
-        [ValidateSet('Input', 'Target', 'Report', 'OpenArgument', 'SaveArgument', 'Folder', 'ImageFolder')][string]$Mode = 'Input'
+        [ValidateSet('Input', 'Target', 'Report', 'OpenArgument', 'SaveArgument', 'Folder', 'ImageFolder', 'Grants')][string]$Mode = 'Input'
     )
 
     $textBox = [pscustomobject]@{ Text = [string]$InputPath }
-    $ui = [pscustomobject]@{ InputBox = $textBox; TargetBox = $textBox; OutputBox = $textBox }
+    $ui = [pscustomobject]@{ InputBox = $textBox; TargetBox = $textBox; OutputBox = $textBox; GrantsFileBox = $textBox }
     if ($Mode -eq 'ImageFolder') {
         $customOutput = Join-Path $Selection 'custom output'
         $ui.OutputBox = [pscustomobject]@{ Text = $customOutput }
@@ -233,6 +233,7 @@ try {
         @{ Page = 'RpfToFivemPage.ps1'; Variable = 'chooseOutputAction'; Mode = 'Folder' },
         @{ Page = 'AntiJohnPage.ps1'; Variable = 'chooseZipAction'; Mode = 'Target' },
         @{ Page = 'ServerDumpPage.ps1'; Variable = 'retryFailedAction'; Mode = 'Report' },
+        @{ Page = 'FxapDecryptorPage.ps1'; Variable = 'chooseGrantsFileAction'; Mode = 'Grants' },
         @{ Page = 'ModelRepairPage.ps1'; Variable = 'chooseFolderAction'; Mode = 'Input' },
         @{ Page = 'ClothingRepackerPage.ps1'; Variable = 'chooseOpenFileAction'; Mode = 'OpenArgument' },
         @{ Page = 'ClothingRepackerPage.ps1'; Variable = 'chooseSaveFileAction'; Mode = 'SaveArgument' },
@@ -260,7 +261,7 @@ try {
     $afterEntries = @([IO.Directory]::GetFileSystemEntries($tempRoot, '*', [IO.SearchOption]::AllDirectories) | Sort-Object)
     Assert-CkPathDialog (($beforeEntries -join "`n") -ceq ($afterEntries -join "`n")) 'Path initialization created files or directories.'
     Assert-CkPathDialog ([IO.File]::ReadAllText($existingFile) -ceq 'fixture') 'Path initialization changed an existing file.'
-    Write-Output "Path dialog regression passed: $script:assertionCount assertions; four real dialog types and nine page actions; no windows displayed."
+    Write-Output "Path dialog regression passed: $script:assertionCount assertions; four real dialog types and $($pageActions.Count) page actions; no windows displayed."
 } finally {
     Set-Location -LiteralPath $originalLocation.Path
     # Delete only this unique fixture beneath the verified temporary directory.

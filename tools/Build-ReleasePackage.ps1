@@ -184,7 +184,7 @@ $userGuide = @(
     'FXAP 文件夹解密：',
     '1. 选择直接包含 .fxap 的 resource，或包含多个 resource 的父目录。',
     '2. CFX server key 可留空；未提供 key 时优先查询组件内 grants.json，缺失或字段不兼容时才查询 Keymaster grants API。',
-    '3. grants.json 和接口鉴权只由 fxap_only 处理；工具箱不读取、保存或传递 Bearer Token，客户端派生仍由 Cloudflare 完成。',
+    '3. 可选原始 JWT 格式的 Grants.txt；优先使用所选文件，缺项或文件无效时回退原流程。不会覆盖所选文件或组件 grants.json，客户端派生仍由 Cloudflare 完成。工具箱不读取、保存或传递 Bearer Token。',
     '4. 可选模型修复会生成完整副本并仅处理副本中的 .ydr/.yft/.ydd；原解密输出不覆盖，并需要系统安装 .NET 8 Runtime。',
     '5. “完成后自动打开文件夹”默认勾选；有修复副本时打开副本，否则打开原解密目录。',
     '6. Node.js 18+ 需要外部安装；Java 可选，也可以在页面选择外部 Java 目录。',

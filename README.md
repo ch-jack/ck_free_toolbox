@@ -157,10 +157,11 @@ git push origin v1.0.2
 ### FXAP 文件夹解密
 
 - 选择直接包含 `.fxap` 的单个 resource，或包含多个 resource 的父目录；输出自动写到相邻的 `<目录名>_decrypted`。
-- CFX server key 可留空；未提供 key 时，`fxap_only` 优先按 resource ID 查询组件内 `grants.json`，缺失或字段不兼容时才查询 Keymaster grants API。
+- 可选内存导出原型生成的原始 JWT 文件 `Grants.txt`，按 resource ID 优先使用；缺项或文件无效时回退原流程。清除选择后原流程不变，不修改所选文件或组件自带的 `grants.json`。旧组件需更新后才能使用文件选择。
+- CFX server key 可留空；未选择 Grants 文件时，有 key 先请求官方 Keymaster，无 key 优先查询组件内 `grants.json`，缺失或字段不兼容时才查询 Keymaster grants API。选择了 Grants 文件时，缺项才启用上述链路。
 - `grants.json` 和接口鉴权均由 `fxap_only` 自行管理；工具箱不读取、保存或传递 Bearer Token，客户端派生仍由 Cloudflare 完成。
 - 页面实时显示资源、解密、复制、Lua 输出和失败数量，并支持停止任务与打开输出目录。
-- 每次任务结束都会生成 Markdown 和 JSON 报告；页面可直接打开本次报告或报告历史，报告不会写入 CFX key 或 Bearer Token。
+- 每次任务结束都会生成 Markdown 和 JSON 报告；页面可直接打开本次报告或报告历史，报告记录所选 Grants 文件路径和来源日志，不写入 JWT 全文、密钥、CFX key 或 Bearer Token。
 - Node.js 18+ 和 Java 都使用用户外部安装；Java 可选，缺失或反编译失败时保留 `.luac`。
 - 可选模型修复只复制本次完整解密成功的 FXAP 资源，在原输出目录旁生成完整副本，并仅处理副本内的 `.ydr`、`.yft`、`.ydd`；原解密结果不会被覆盖。
 - “完成后自动打开文件夹”默认勾选；生成修复副本时打开副本，否则打开原解密目录。当前模型修复 CLI 需要 .NET 8 Runtime。

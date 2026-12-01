@@ -10,6 +10,7 @@
         StartedAt = $null
         InputPath = ''
         CfxKeyProvided = $false
+        GrantsFilePath = ''
         NodeVersion = ''
         JavaVersion = ''
         LogBuilder = (New-Object Text.StringBuilder)
@@ -50,7 +51,7 @@
             <Border Width="4" Height="22" CornerRadius="3" Background="#9B8CFF" Margin="0,0,10,0"/>
             <StackPanel>
               <TextBlock Text="FXAP 文件夹解密" FontSize="21" FontWeight="Bold"/>
-              <TextBlock Text="选择资源目录即可自动解密；CFX key 可选，无 key 时优先使用组件内 grants.json。" Foreground="#8B9099" FontSize="12" Margin="0,4,0,0"/>
+              <TextBlock Text="选择资源目录即可自动解密；可选 Grants.txt 或 CFX key，未提供时使用原有密钥来源。" Foreground="#8B9099" FontSize="12" Margin="0,4,0,0"/>
             </StackPanel>
           </StackPanel>
           <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -67,7 +68,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <TextBlock Text="API 说明" Foreground="#72B7F2" FontSize="11" FontWeight="SemiBold" Margin="0,0,9,0"/>
             <TextBlock x:Name="ApiImpactNotice" AutomationProperties.AutomationId="FxapDecryptor.ApiImpactNotice" Grid.Column="1"
-                       Text="API 状态只影响 grants.json 未命中的无密钥资源；本地命中时不受影响。" Foreground="#8B929E" FontSize="11" TextWrapping="Wrap"/>
+                       Text="此状态仅表示 grants 查询 API；本地 Grants.txt / grants.json 命中时可跳过查询，客户端密钥派生仍需 Cloudflare。" Foreground="#8B929E" FontSize="11" TextWrapping="Wrap"/>
           </Grid>
         </Border>
         <Grid>
@@ -137,6 +138,15 @@
           <Button x:Name="ChooseFolderButton" AutomationProperties.AutomationId="FxapDecryptor.ChooseFolderButton" Grid.Column="1" Content="选择目录" Height="36" Margin="7,22,0,0" Background="#173055" Foreground="#58A6FF"/>
         </Grid>
         <Grid Margin="0,0,0,11">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="98"/><ColumnDefinition Width="64"/></Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Text="Grants.txt（可选，优先使用）" Foreground="#8B9099" FontSize="12" Margin="0,0,0,5"/>
+            <TextBox x:Name="GrantsFileBox" AutomationProperties.AutomationId="FxapDecryptor.GrantsFileBox" Height="36"/>
+          </StackPanel>
+          <Button x:Name="ChooseGrantsFileButton" AutomationProperties.AutomationId="FxapDecryptor.ChooseGrantsFileButton" Grid.Column="1" Content="选择文件" Height="36" Margin="7,22,0,0"/>
+          <Button x:Name="ClearGrantsFileButton" AutomationProperties.AutomationId="FxapDecryptor.ClearGrantsFileButton" Grid.Column="2" Content="清除" Height="36" Margin="7,22,0,0"/>
+        </Grid>
+        <Grid Margin="0,0,0,11">
           <StackPanel>
             <TextBlock Text="CFX server key（可选，不保存）" Foreground="#8B9099" FontSize="12" Margin="0,0,0,5"/>
             <PasswordBox x:Name="CfxKeyBox" AutomationProperties.AutomationId="FxapDecryptor.CfxKeyBox" Height="36"/>
@@ -155,7 +165,7 @@
           <CheckBox x:Name="AutoOpenBox" AutomationProperties.AutomationId="FxapDecryptor.AutoOpenBox" Content="完成后自动打开文件夹" Foreground="#D7DAE0" Margin="26,0,0,0" IsChecked="True"/>
         </StackPanel>
         <Border Background="#111A24" BorderBrush="#24415F" BorderThickness="1" CornerRadius="5" Padding="9,7" Margin="0,11,0,0">
-          <TextBlock Text="未填写 CFX key 时，fxap_only 会优先按 resource ID 查询组件内 grants.json；缺失或字段不兼容时才查询 grants API。客户端派生仍由 Cloudflare 完成，工具箱不读取接口 Bearer Token。未检测到 Java 时仍可运行，Lua 字节码会保留为 .luac。" TextWrapping="Wrap" Foreground="#8FC7F3" FontSize="11"/>
+          <TextBlock Text="可选择内存导出原型生成的 Grants.txt；按 resource ID 优先读取，缺项或文件无效时回退原流程：CFX key / 组件 grants.json / grants API。留空时原流程不变，不会覆盖所选文件或组件 grants.json。客户端派生仍由 Cloudflare 完成。未检测到 Java 时仍可运行，Lua 字节码会保留为 .luac。" TextWrapping="Wrap" Foreground="#8FC7F3" FontSize="11"/>
         </Border>
       </StackPanel>
     </Border>
@@ -213,7 +223,7 @@
     $ui = Get-CkNamedControls -Root $root -Names @(
         'EnvironmentStatus','ApiStatusDot','ApiStatusText','ApiImpactNoticePanel','NodeDot','NodeText','NodeDownloadButton','NodeBrowseButton','JavaDot','JavaText',
         'JavaDownloadButton','JavaBrowseButton','DotNet8Dot','DotNet8Text','DotNet8DownloadButton','ComponentDot','ComponentText','InputBox','ChooseFolderButton','VertexFixBox','AutoOpenBox',
-        'CfxKeyBox','OutputBox','OpenOutputButton','StartButton','StopButton','ResultStatus','OpenReportButton','OpenReportHistoryButton','ResourceCount',
+        'CfxKeyBox','GrantsFileBox','ChooseGrantsFileButton','ClearGrantsFileButton','OutputBox','OpenOutputButton','StartButton','StopButton','ResultStatus','OpenReportButton','OpenReportHistoryButton','ResourceCount',
         'DecryptedCount','CopiedCount','LuaCount','FailureCount','ProgressBar','StatusLine','LogBox'
     )
 
@@ -404,7 +414,7 @@
         param([bool]$Running)
 
         foreach ($control in @(
-            $ui.InputBox,$ui.ChooseFolderButton,$ui.CfxKeyBox,$ui.NodeDownloadButton,$ui.NodeBrowseButton,
+            $ui.InputBox,$ui.ChooseFolderButton,$ui.CfxKeyBox,$ui.GrantsFileBox,$ui.ChooseGrantsFileButton,$ui.ClearGrantsFileButton,$ui.NodeDownloadButton,$ui.NodeBrowseButton,
             $ui.JavaDownloadButton,$ui.JavaBrowseButton,$ui.DotNet8DownloadButton,$ui.VertexFixBox,$ui.AutoOpenBox
         )) {
             $control.IsEnabled = -not $Running
@@ -545,6 +555,7 @@
             }
             autoOpenRequested = [bool]$state.AutoOpenRequested
             cfxKeyProvided = [bool]$state.CfxKeyProvided
+            grantsFile = [string]$state.GrantsFilePath
             environment = [ordered]@{
                 node = [ordered]@{
                     path = [string]$state.NodePath
@@ -590,6 +601,7 @@
         }
         $markdown.Add($(if ($state.AutoOpenRequested) { '- 完成后自动打开: 是' } else { '- 完成后自动打开: 否' }))
         $markdown.Add($(if ($state.CfxKeyProvided) { '- CFX key: 已提供（密钥值未写入报告）' } else { '- CFX key: 未提供' }))
+        $markdown.Add($(if ($state.GrantsFilePath) { "- Grants 文件: $($state.GrantsFilePath)（内容未写入报告）" } else { '- Grants 文件: 未选择，使用原流程' }))
         $markdown.Add("- Node.js: $($state.NodeVersion) | $($state.NodePath)")
         $markdown.Add($(if ($state.JavaPath) { "- Java: $($state.JavaVersion) | $($state.JavaPath)" } else { '- Java: 未使用，Lua 字节码保留为 .luac' }))
         $markdown.Add('')
@@ -744,6 +756,21 @@
         }
     }.GetNewClosure()
 
+    $chooseGrantsFileAction = {
+        $dialog = New-Object System.Windows.Forms.OpenFileDialog
+        $dialog.Title = '选择原型导出的 Grants.txt'
+        $dialog.Filter = 'Grants 文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*'
+        Set-CkDialogInitialPath -Dialog $dialog -Path $ui.GrantsFileBox.Text
+        try {
+            if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+                $ui.GrantsFileBox.Text = [IO.Path]::GetFullPath($dialog.FileName)
+            }
+        } finally {
+            $dialog.Dispose()
+        }
+    }.GetNewClosure()
+    $clearGrantsFileAction = { $ui.GrantsFileBox.Clear() }.GetNewClosure()
+
     $openOutputAction = {
         $path = $ui.OutputBox.Text.Trim()
         if (-not $path -or -not (Test-Path -LiteralPath $path -PathType Container)) { throw "输出目录不存在: $path" }
@@ -782,6 +809,13 @@
         if ($cfxKey -and $cfxKey -notmatch '^cfxk_[A-Za-z0-9_-]+$') {
             throw 'CFX server key 格式无效，应以 cfxk_ 开头；不需要时请留空。'
         }
+        $grantsFile = $ui.GrantsFileBox.Text.Trim()
+        if ($grantsFile) {
+            if (-not [IO.File]::ReadAllText($Context.Paths.FxapDecryptorScript).Contains('--grants-file')) {
+                throw '当前 FXAP 组件不支持选择 Grants.txt，请先更新组件；也可清除文件选择后使用原流程。'
+            }
+            $grantsFile = [IO.Path]::GetFullPath($grantsFile)
+        }
 
         & $updateOutputPathAction
         $javaInfo = & $getJavaInfoAction
@@ -792,6 +826,7 @@
         $autoOpenRequested = [bool]$ui.AutoOpenBox.IsChecked
         $arguments = @($Context.Paths.FxapDecryptorScript)
         if ($vertexFixRequested) { $arguments += '--vertex-fix' }
+        if ($grantsFile) { $arguments += @('--grants-file', $grantsFile) }
         if ($cfxKey) { $arguments += $cfxKey }
         $arguments += $inputPath
         if ($javaInfo.Ok) { $arguments += [string]$javaInfo.Path }
@@ -801,6 +836,7 @@
         $state.StartedAt = Get-Date
         $state.InputPath = $inputPath
         $state.CfxKeyProvided = [bool]$cfxKey
+        $state.GrantsFilePath = $grantsFile
         $state.VertexFixRequested = $vertexFixRequested
         $state.AutoOpenRequested = $autoOpenRequested
         $state.VertexFixOutputPath = ''
@@ -818,6 +854,11 @@
         $ui.LogBox.Clear()
         Add-CkLogLine -TextBox $ui.LogBox -Line '[工具箱] 正在启动 fxap_only；本地 grants.json 由组件自行读取，接口鉴权配置不会由工具箱读取或传递。'
         [void]$state.LogBuilder.AppendLine('[工具箱] 正在启动 fxap_only；本地 grants.json 由组件自行读取，接口鉴权配置不会由工具箱读取或传递。')
+        if ($grantsFile) {
+            $grantsMessage = "[工具箱] 优先使用 Grants 文件: $grantsFile；缺项或文件无效时由组件回退原流程。"
+            Add-CkLogLine -TextBox $ui.LogBox -Line $grantsMessage
+            [void]$state.LogBuilder.AppendLine($grantsMessage)
+        }
         if (-not $javaInfo.Ok) {
             Add-CkLogLine -TextBox $ui.LogBox -Line '[工具箱] 未检测到 Java，任务继续；Lua 反编译失败时将保留 .luac。'
             [void]$state.LogBuilder.AppendLine('[工具箱] 未检测到 Java，任务继续；Lua 反编译失败时将保留 .luac。')
@@ -945,6 +986,8 @@
     Register-CkButtonAction -Button $ui.JavaBrowseButton -Action $selectJavaAction -OnError $showPageError
     Register-CkButtonAction -Button $ui.DotNet8DownloadButton -Action $openDotNetDownloadAction -OnError $showPageError
     Register-CkButtonAction -Button $ui.ChooseFolderButton -Action $chooseFolderAction -OnError $showPageError
+    Register-CkButtonAction -Button $ui.ChooseGrantsFileButton -Action $chooseGrantsFileAction -OnError $showPageError
+    Register-CkButtonAction -Button $ui.ClearGrantsFileButton -Action $clearGrantsFileAction -OnError $showPageError
     Register-CkButtonAction -Button $ui.OpenOutputButton -Action $openOutputAction -OnError $showPageError
     Register-CkButtonAction -Button $ui.OpenReportButton -Action $openReportAction -OnError $showPageError
     Register-CkButtonAction -Button $ui.OpenReportHistoryButton -Action $openReportHistoryAction -OnError $showPageError
